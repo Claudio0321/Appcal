@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Calculadora Glass | Básico com símbolos ampliados</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at 10% 20%, #0D0D1A, #03030A, #000000);
+      min-height: 100vh;
+      width: 100%;
+      font-family: 'Inter', -apple-system, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+      overflow: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(ellipse at 70% 30%, rgba(255, 159, 10, 0.12), transparent 70%);
+      pointer-events: none;
+    }
+
+    body::after {
+      content: '';
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      top: -50%;
+      left: -50%;
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.01) 0px,
+        rgba(255, 255, 255, 0.01) 2px,
+        transparent 2px,
+        transparent 8px
+      );
+      pointer-events: none;
+      animation: subtleShift 20s linear infinite;
+    }
+
+    @keyframes subtleShift {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      100% { transform: translate(20px, 20px) rotate(2deg); }
+    }
+
+    /* ========= CALCULADORA PRINCIPAL ========= */
+    .calculator-container {
+      width: 100%;
+      height: 100vh;
+      background: transparent;
+      padding: 12px 20px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      z-index: 1;
+    }
+
+    .display-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: transparent;
+      margin-bottom: 8px;
+      padding: 16px 12px 28px 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .history-mini-btn, .adv-fn-btn {
+      background: rgba(65, 70, 85, 0.6);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 40px;
+      padding: 8px 18px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.9);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.3px;
+      backdrop-filter: blur(12px);
+      touch-action: manipulation;
+    }
+
+    .adv-fn-btn {
+      padding: 8px 12px;
+    }
+
+    .history-mini-btn:active, .adv-fn-btn:active {
+      transform: scale(0.96);
+      transition: transform 0.03s linear;
+    }
+
+    .last-calculation {
+      font-size: 2rem;
+      font-weight: 500;
+      color: #FFE0A3;
+      letter-spacing: 0.2px;
+      font-family: 'Inter', monospace;
+      text-align: right;
+      background: transparent;
+      backdrop-filter: none;
+      padding: 0;
+      border: none;
+      white-space: nowrap;
+      overflow-x: auto;
+      max-width: 65%;
+      text-shadow: 0 0 8px rgba(255, 160, 0, 0.4);
+    }
+    .last-calculation::-webkit-scrollbar { height: 2px; }
+
+    .expression {
+      text-align: right;
+      font-size: 3rem;
+      font-weight: 500;
+      color: #FFFFFF;
+      text-shadow: 0 0 6px rgba(255, 255, 200, 0.6);
+      letter-spacing: 0.4px;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+      font-family: 'Inter', monospace;
+      cursor: text;
+      padding: 12px 0;
+      background: transparent;
+      transition: all 0.2s ease;
+      margin: 16px 0 20px 0;
+      border-radius: 24px;
+    }
+
+    .expression.editing {
+      background: rgba(255, 159, 10, 0.15);
+      outline: none;
+      padding: 12px 16px;
+      border-radius: 32px;
+      backdrop-filter: blur(4px);
+    }
+
+    .expression:hover {
+      background: rgba(255, 159, 10, 0.08);
+      padding: 12px 16px;
+      border-radius: 32px;
+    }
+
+    .result {
+      font-size: 10rem;
+      font-weight: 800;
+      background: linear-gradient(145deg, #FFF6E0, #FFD58C, #FFB83B, #FFA01E);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -2px;
+      line-height: 1.05;
+      word-wrap: break-word;
+      word-break: break-word;
+      text-shadow: 0 0 40px rgba(255, 140, 0, 0.6);
+      text-align: right;
+      margin-top: auto;
+      padding-top: 20px;
+    }
+
+    /* ========= LAYOUT DOS TECLADOS ========= */
+    .keyboard-wrapper.simple-mode {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .keyboard-wrapper.advanced-mode {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .memory-row-6 {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    .main-keyboard-6x5 {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    .scientific-panel-2col {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      grid-auto-rows: 1fr;
+    }
+
+    .basic-panel-4col {
+      grid-column: span 4;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      grid-auto-rows: 1fr;
+    }
+
+    /* ========= ESTILO BASE DOS BOTÕES ========= */
+    .btn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: none;
+      font-family: 'Inter', system-ui;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.03s linear, background 0.05s, box-shadow 0.05s;
+      background: rgba(45, 45, 55, 0.7);
+      backdrop-filter: blur(8px);
+      color: #F2F2F6;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      position: relative;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-touch-callout: none;
+      border-radius: 28px;
+      /* Tamanho padrão (avançado) - não será alterado */
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    /* ===== MODO BÁSICO (SIMPLE-MODE) COM SÍMBOLOS AMPLIADOS ===== */
+    .simple-mode .btn {
+      font-size: 2.8rem;   /* números e controles ampliados */
+    }
+    .simple-mode .operator {
+      font-size: 3.2rem;   /* operadores +, -, ×, ÷ ampliados */
+    }
+    .simple-mode .control {
+      font-size: 2.5rem;   /* C, ⌫, % ampliados */
+    }
+    .simple-mode .btn-equal-double {
+      font-size: 3.5rem;   /* botão = ampliado */
+      padding: 16px 0;
+    }
+
+    /* Mantém o estilo dos operadores no modo básico */
+    .operator {
+      background: linear-gradient(135deg, rgba(255, 159, 10, 0.95), rgba(255, 130, 0, 0.9));
+      color: #FFFFFF;
+      font-weight: 800;
+      box-shadow: 0 0 15px rgba(255, 159, 10, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+    }
+
+    .operator:active {
+      background: linear-gradient(135deg, rgba(255, 140, 0, 0.98), rgba(255, 110, 0, 0.95));
+      box-shadow: 0 0 22px rgba(255, 100, 0, 0.9);
+      transform: scale(0.96);
+    }
+
+    .control {
+      background: rgba(65, 70, 85, 0.6);
+      backdrop-filter: blur(10px);
+      color: #E8E8ED;
+      font-weight: 700;
+    }
+
+    .btn-equal-double {
+      grid-column: span 2;
+      aspect-ratio: auto;
+      width: 100%;
+      background: linear-gradient(145deg, #FF9F0A, #FF7A00);
+      box-shadow: 0 0 18px rgba(255, 100, 0, 0.7), inset 0 1px 0 rgba(255, 225, 150, 0.6);
+      animation: softPulse 2s infinite;
+      letter-spacing: 2px;
+    }
+
+    @keyframes softPulse {
+      0% { box-shadow: 0 0 10px rgba(255, 100, 0, 0.5); }
+      50% { box-shadow: 0 0 26px rgba(255, 130, 0, 0.9); }
+      100% { box-shadow: 0 0 10px rgba(255, 100, 0, 0.5); }
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+      transition: left 0.4s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+      background: rgba(55, 55, 68, 0.9);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      transition: transform 0.03s, background 0.02s;
+    }
+
+    /* Botões científicos e memória no modo avançado permanecem com tamanho original */
+    .scientific-panel-2col .btn,
+    .memory-row-6 .btn {
+      font-size: 1.6rem;
+      font-weight: 600;
+    }
+
+    /* Ajustes responsivos - mantendo proporção ampliada no modo básico */
+    @media (max-width: 560px) {
+      .simple-mode .btn { font-size: 2.2rem; }
+      .simple-mode .operator { font-size: 2.5rem; }
+      .simple-mode .control { font-size: 2.0rem; }
+      .simple-mode .btn-equal-double { font-size: 2.8rem; padding: 12px 0; }
+      .advanced-mode .btn { font-size: 1.5rem; }
+      .advanced-mode .operator { font-size: 1.8rem; }
+      .result { font-size: 6rem; }
+      .expression { font-size: 2rem; }
+      .last-calculation { font-size: 1.3rem; }
+      .scientific-panel-2col .btn,
+      .memory-row-6 .btn { font-size: 1.3rem; }
+    }
+
+    @media (max-width: 420px) {
+      .simple-mode .btn { font-size: 1.9rem; }
+      .simple-mode .operator { font-size: 2.2rem; }
+      .simple-mode .control { font-size: 1.7rem; }
+      .simple-mode .btn-equal-double { font-size: 2.4rem; }
+      .advanced-mode .btn { font-size: 1.2rem; }
+      .advanced-mode .operator { font-size: 1.5rem; }
+      .result { font-size: 4.5rem; }
+      .expression { font-size: 1.7rem; }
+      .scientific-panel-2col .btn,
+      .memory-row-6 .btn { font-size: 1.1rem; }
+    }
+
+    .expression::-webkit-scrollbar { height: 4px; }
+    .expression::-webkit-scrollbar-track { background: rgba(255,255,255,0.08); border-radius: 10px; }
+    .expression::-webkit-scrollbar-thumb { background: #FF9F0A; border-radius: 10px; }
+
+    /* ========= SIDEBAR (INALTERADA) ========= */
+    .sidebar-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(10px);
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    .sidebar-backdrop.active { opacity: 1; visibility: visible; }
+
+    .history-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 250px;
+      max-width: 78vw;
+      height: 100vh;
+      background: rgba(12, 16, 28, 0.96);
+      backdrop-filter: blur(28px) saturate(200%);
+      border-right: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5);
+      z-index: 1001;
+      transform: translateX(-100%);
+      transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: 'Inter', system-ui;
+    }
+    .history-sidebar.active { transform: translateX(0); }
+
+    .sidebar-header {
+      padding: 14px 14px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    .sidebar-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #FFD966;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .close-sidebar {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 30px;
+      width: 28px;
+      height: 28px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: #ddd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .close-sidebar:hover {
+      background: rgba(255, 100, 0, 0.7);
+      color: white;
+      transform: rotate(90deg);
+    }
+
+    .popover-menu {
+      position: absolute;
+      top: 50px;
+      right: 10px;
+      background: rgba(20, 24, 36, 0.98);
+      backdrop-filter: blur(20px);
+      border-radius: 20px;
+      padding: 8px 0;
+      min-width: 160px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      z-index: 2000;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      transition: opacity 0.2s, visibility 0.2s, transform 0.2s;
+    }
+    .popover-menu.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .popover-item {
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      color: #f0f0f0;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .popover-item:hover { background: rgba(255, 159, 10, 0.3); }
+    .popover-item:active { background: rgba(255, 159, 10, 0.6); }
+    .popover-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.15);
+      margin: 6px 0;
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .last-record-card {
+      background: rgba(18, 22, 35, 0.8);
+      backdrop-filter: blur(8px);
+      border-radius: 20px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .record-block { width: 100%; }
+    .second-block .record-header { display: none; }
+
+    .record-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-size: 0.6rem;
+      color: #FFB85C;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      padding-bottom: 3px;
+    }
+    .record-header span {
+      background: rgba(255, 159, 10, 0.3);
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.6rem;
+      font-weight: 700;
+    }
+
+    .record-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .record-expression {
+      font-size: 0.9rem;
+      font-weight: 540;
+      color: #F4F4FF;
+      font-family: monospace;
+      word-break: break-word;
+      border-left: 2px solid #FF9F0A;
+      flex: 2;
+      padding-left: 6px;
+    }
+    .record-result {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #FFDC91;
+      text-align: right;
+      flex: 1;
+      white-space: nowrap;
+    }
+    .second-block .record-expression { border-left-color: #7AB8FF; font-size: 0.85rem; }
+    .second-block .record-result { font-size: 1.15rem; color: #B5D8FF; }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .history-item {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 8px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      cursor: pointer;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      transition: all 0.2s;
+    }
+    .history-item:hover {
+      background: rgba(255, 159, 10, 0.2);
+      border-color: rgba(255, 159, 10, 0.5);
+      transform: translateX(3px);
+    }
+    .history-expression {
+      font-size: 0.8rem;
+      color: #E2E8FF;
+      font-family: monospace;
+      flex: 2;
+    }
+    .history-result {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #FFC285;
+      text-align: right;
+      flex: 1;
+      white-space: nowrap;
+    }
+    .empty-history {
+      text-align: center;
+      color: rgba(200, 200, 220, 0.6);
+      padding: 20px 12px;
+      font-size: 0.75rem;
+      font-style: italic;
+    }
+    .sidebar-content::-webkit-scrollbar { width: 3px; }
+    .sidebar-content::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); border-radius: 10px; }
+    .sidebar-content::-webkit-scrollbar-thumb { background: #FF9F0A; border-radius: 10px; }
+  </style>
+</head>
+<body>
+<div class="calculator-container">
+  <div class="display-area">
+    <div class="top-bar">
+      <div style="display: flex; gap: 8px;">
+        <div class="adv-fn-btn" id="advancedToggleBtn">
+          <span>⚙️</span>
+          <span>fx</span>
+        </div>
+        <div class="history-mini-btn" id="historyButton">
+          <span>📋</span>
+          <span>Hist</span>
+        </div>
+      </div>
+      <div class="last-calculation" id="lastCalculationDisplay">0</div>
+    </div>
+    <div class="expression" id="expressionDisplay" contenteditable="false">0</div>
+    <div class="result" id="resultDisplay">= 0</div>
+  </div>
+
+  <!-- Container do teclado (dinâmico) -->
+  <div class="keyboard-wrapper simple-mode" id="keyboardWrapper"></div>
+</div>
+
+<!-- Sidebar -->
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<div class="history-sidebar" id="historySidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-title"><span></span> HISTÓRICO</div>
+    <button class="close-sidebar" id="closeSidebarBtn">✕</button>
+    <div id="popoverMenu" class="popover-menu">
+      <div class="popover-item" id="popoverCloseOnly"><span>✕</span> Fechar sidebar</div>
+      <div class="popover-divider"></div>
+      <div class="popover-item" id="popoverClearHistory"><span>🗑️</span> Limpar histórico</div>
+    </div>
+  </div>
+  <div class="sidebar-content">
+    <div class="last-record-card" id="lastRecordCard">
+      <div class="record-block" id="lastBlock">
+        <div class="record-header"><span>📌 ÚLTIMO REGISTRO</span></div>
+        <div class="record-row">
+          <div class="record-expression" id="lastSidebarExpression">—</div>
+          <div class="record-result" id="lastSidebarResult">= —</div>
+        </div>
+      </div>
+      <div class="record-block second-block" id="secondBlock">
+        <div class="record-row">
+          <div class="record-expression" id="secondSidebarExpression">—</div>
+          <div class="record-result" id="secondSidebarResult">= —</div>
+        </div>
+      </div>
+    </div>
+    <div class="history-list" id="sidebarHistoryList">
+      <div class="empty-history">✨ Nenhum cálculo realizado</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ========== ESTADO GLOBAL ==========
+  let currentInput = '0';        
+  let previousInput = null;       
+  let currentOperator = null;     
+  let waitingForOperand = false;  
+  let expressionDisplayValue = '0';
+  let justCalculated = false;
+  let fullExpressionWithResult = '';
+  let calculationHistory = [];
+  let isEditing = false;
+  let memoryValue = 0;
+  
+  // ========== FUNÇÕES AUXILIARES (mesmas do original) ==========
+  function formatNumber(num) {
+    if (num === undefined || num === null) return '0';
+    let numValue = parseFloat(num);
+    if (isNaN(numValue)) return 'Erro';
+    if (!isFinite(numValue)) return 'Erro';
+    let rounded = numValue.toFixed(10);
+    let cleaned = parseFloat(rounded).toString();
+    let parts = cleaned.split('.');
+    let integerPart = parts[0];
+    let decimalPart = parts[1] ? '.' + parts[1] : '';
+    if (decimalPart !== '') decimalPart = decimalPart.replace(/0+$/, '');
+    if (decimalPart === '.') decimalPart = '';
+    let formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return decimalPart ? formattedInteger + decimalPart : formattedInteger;
+  }
+  
+  function formatExpressionForCalc(expr) {
+    return expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\^/g, '**');
+  }
+  
+  function updateResultDisplay(value) {
+    const resultEl = document.getElementById('resultDisplay');
+    if (value === 'Erro') resultEl.innerText = '= Erro';
+    else resultEl.innerText = `= ${value}`;
+  }
+  
+  function computeLiveResult() {
+    const expressionEl = document.getElementById('expressionDisplay');
+    if (justCalculated && fullExpressionWithResult !== '') return;
+    let rawExpr = expressionEl.innerText.trim();
+    if (rawExpr === '' || rawExpr === '0') { updateResultDisplay('0'); return; }
+    if (rawExpr.includes('=')) return;
+    let calcExpr = formatExpressionForCalc(rawExpr);
+    let sanitized = calcExpr.replace(/\s/g, '');
+    if (/^[\d\*\/\+\-\.\(\)\^]+$/.test(sanitized)) {
+      try {
+        let evalResult = Function('"use strict";return (' + sanitized + ')')();
+        if (!isNaN(evalResult) && isFinite(evalResult)) {
+          updateResultDisplay(formatNumber(evalResult));
+          return;
+        } else updateResultDisplay('0');
+      } catch(e) { updateResultDisplay('0'); }
+    } else updateResultDisplay('0');
+  }
+  
+  function getOperatorSymbol(op) {
+    if (op === '+') return '+';
+    if (op === '-') return '−';
+    if (op === '*') return '×';
+    if (op === '/') return '÷';
+    if (op === '^') return '^';
+    return '';
+  }
+  
+  function updateDisplay() {
+    const expressionEl = document.getElementById('expressionDisplay');
+    if (justCalculated && fullExpressionWithResult !== '') {
+      expressionEl.innerText = fullExpressionWithResult;
+      computeLiveResult();
+      return;
+    }
+    if (previousInput !== null && currentOperator !== null && waitingForOperand) {
+      let prevFormatted = formatNumber(parseFloat(previousInput));
+      let opSymbol = getOperatorSymbol(currentOperator);
+      expressionDisplayValue = `${prevFormatted} ${opSymbol}`;
+    } else if (previousInput !== null && currentOperator !== null && !waitingForOperand) {
+      let prevFormatted = formatNumber(parseFloat(previousInput));
+      let currFormatted = formatNumber(parseFloat(currentInput));
+      let opSymbol = getOperatorSymbol(currentOperator);
+      expressionDisplayValue = `${prevFormatted} ${opSymbol} ${currFormatted}`;
+    } else {
+      expressionDisplayValue = formatNumber(parseFloat(currentInput));
+    }
+    expressionEl.innerText = expressionDisplayValue;
+    computeLiveResult();
+  }
+  
+  function performCalculation() {
+    if (previousInput === null || currentOperator === null) return parseFloat(currentInput);
+    let prev = parseFloat(previousInput);
+    let curr = parseFloat(currentInput);
+    if (isNaN(prev) || isNaN(curr)) return NaN;
+    let result = 0;
+    switch (currentOperator) {
+      case '+': result = prev + curr; break;
+      case '-': result = prev - curr; break;
+      case '*': result = prev * curr; break;
+      case '/': if (curr === 0) return NaN; result = prev / curr; break;
+      case '^': result = Math.pow(prev, curr); break;
+      default: return curr;
+    }
+    return parseFloat(result.toFixed(10));
+  }
+  
+  function updateLastCalculationOnDisplay() {
+    const lastSpan = document.getElementById('lastCalculationDisplay');
+    if (calculationHistory.length > 1) {
+      const penultimo = calculationHistory[1];
+      lastSpan.innerText = `${penultimo.expression} = ${penultimo.result}`;
+    } else if (calculationHistory.length === 1) {
+      lastSpan.innerText = '0';
+    } else {
+      lastSpan.innerText = '0';
+    }
+  }
+  
+  function addToHistory(expression, result) {
+    calculationHistory.unshift({ expression, result });
+    if (calculationHistory.length > 50) calculationHistory.pop();
+    updateSidebarContent();
+    updateLastCalculationOnDisplay();
+  }
+  
+  function updateSidebarContent() {
+    const lastExprDiv = document.getElementById('lastSidebarExpression');
+    const lastResultDiv = document.getElementById('lastSidebarResult');
+    const secondExprDiv = document.getElementById('secondSidebarExpression');
+    const secondResultDiv = document.getElementById('secondSidebarResult');
+    const historyListDiv = document.getElementById('sidebarHistoryList');
+    if (lastExprDiv && lastResultDiv) {
+      if (calculationHistory.length > 0) {
+        const lastItem = calculationHistory[0];
+        lastExprDiv.innerText = lastItem.expression;
+        lastResultDiv.innerText = `= ${lastItem.result}`;
+      } else { lastExprDiv.innerText = '—'; lastResultDiv.innerText = '= —'; }
+    }
+    if (secondExprDiv && secondResultDiv) {
+      if (calculationHistory.length > 1) {
+        const secondItem = calculationHistory[1];
+        secondExprDiv.innerText = secondItem.expression;
+        secondResultDiv.innerText = `= ${secondItem.result}`;
+      } else { secondExprDiv.innerText = '—'; secondResultDiv.innerText = '= —'; }
+    }
+    if (!historyListDiv) return;
+    if (calculationHistory.length === 0) {
+      historyListDiv.innerHTML = '<div class="empty-history">✨ Nenhum cálculo realizado</div>';
+      return;
+    }
+    historyListDiv.innerHTML = calculationHistory.map((item) => `
+      <div class="history-item" data-expression="${item.expression.replace(/"/g, '&quot;')}" data-result="${item.result}">
+        <div class="history-expression">${item.expression}</div>
+        <div class="history-result">= ${item.result}</div>
+      </div>
+    `).join('');
+    document.querySelectorAll('.history-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const expr = item.getAttribute('data-expression');
+        const res = item.getAttribute('data-result');
+        if (expr) {
+          const evalResult = parseFloat(res.replace(/,/g, ''));
+          if (!isNaN(evalResult)) {
+            currentInput = evalResult.toString();
+            previousInput = null; currentOperator = null; waitingForOperand = false;
+            justCalculated = false; fullExpressionWithResult = '';
+            expressionDisplayValue = expr; updateDisplay(); closeSidebar();
+          }
+        }
+      });
+    });
+  }
+  
+  function resetAfterEqualsIfNeeded() {
+    if (justCalculated) {
+      currentInput = '0'; previousInput = null; currentOperator = null;
+      waitingForOperand = false; justCalculated = false; fullExpressionWithResult = '';
+      updateDisplay();
+    }
+  }
+  
+  function handleClear() { currentInput = '0'; previousInput = null; currentOperator = null; waitingForOperand = false; justCalculated = false; fullExpressionWithResult = ''; updateDisplay(); document.getElementById('lastCalculationDisplay').innerText = '0'; }
+  function handleBackspace() { if (justCalculated) resetAfterEqualsIfNeeded(); if (currentInput === 'Erro') { handleClear(); return; } if (currentInput.length <= 1) currentInput = '0'; else currentInput = currentInput.slice(0, -1); updateDisplay(); }
+  function handlePercent() { if (justCalculated) resetAfterEqualsIfNeeded(); if (currentInput === 'Erro') { handleClear(); return; } let num = parseFloat(currentInput); if (!isNaN(num)) { num = num / 100; currentInput = num.toString(); updateDisplay(); } }
+  function handleOperator(op) { if (justCalculated) { previousInput = currentInput; currentOperator = op; waitingForOperand = true; justCalculated = false; fullExpressionWithResult = ''; updateDisplay(); return; } if (currentInput === 'Erro') { handleClear(); return; } const inputValue = parseFloat(currentInput); if (isNaN(inputValue)) return; if (previousInput !== null && currentOperator !== null && !waitingForOperand) { let result = performCalculation(); if (isNaN(result) || !isFinite(result)) { currentInput = 'Erro'; updateDisplay(); return; } previousInput = result.toString(); currentInput = result.toString(); } else { previousInput = currentInput; } currentOperator = op; waitingForOperand = true; updateDisplay(); }
+  function handleDigit(digit) { if (justCalculated) { resetAfterEqualsIfNeeded(); if (digit === '.') currentInput = '0.'; else currentInput = digit; waitingForOperand = false; updateDisplay(); return; } if (currentInput === 'Erro') handleClear(); if (waitingForOperand) { currentInput = digit; waitingForOperand = false; } else { if (currentInput === '0' && digit !== '.') currentInput = digit; else currentInput += digit; } if (currentInput.replace(/\./g, '').length > 16) currentInput = currentInput.slice(0, 16); updateDisplay(); }
+  function handleEquals() { if (currentOperator === null || previousInput === null || waitingForOperand) return; let result = performCalculation(); if (isNaN(result) || !isFinite(result)) { currentInput = 'Erro'; previousInput = null; currentOperator = null; waitingForOperand = false; justCalculated = false; updateDisplay(); return; } let prevFormatted = formatNumber(parseFloat(previousInput)); let currFormatted = formatNumber(parseFloat(currentInput)); let opSymbol = getOperatorSymbol(currentOperator); let expressionHistory = `${prevFormatted} ${opSymbol} ${currFormatted}`; let resultFormatted = formatNumber(result); fullExpressionWithResult = `${expressionHistory} = ${resultFormatted}`; addToHistory(expressionHistory, resultFormatted); currentInput = result.toString(); previousInput = null; currentOperator = null; waitingForOperand = false; justCalculated = true; updateDisplay(); }
+  function applyUnaryOperation(fn) { if (justCalculated) resetAfterEqualsIfNeeded(); let num = parseFloat(currentInput); if (isNaN(num) || currentInput === 'Erro') return; let result = fn(num); if (isNaN(result) || !isFinite(result)) { currentInput = 'Erro'; updateDisplay(); return; } currentInput = result.toString(); updateDisplay(); }
+  function insertConstant(value) { if (justCalculated) resetAfterEqualsIfNeeded(); let constStr = value.toString(); if (waitingForOperand) { currentInput = constStr; waitingForOperand = false; } else { currentInput = currentInput === '0' ? constStr : currentInput + constStr; } updateDisplay(); }
+  function memoryStore() { let val = parseFloat(currentInput); if (!isNaN(val) && isFinite(val)) memoryValue = val; }
+  function memoryRecall() { if (justCalculated) resetAfterEqualsIfNeeded(); currentInput = memoryValue.toString(); waitingForOperand = false; updateDisplay(); }
+  function memoryAdd() { let val = parseFloat(currentInput); if (!isNaN(val) && isFinite(val)) memoryValue += val; }
+  function memorySubtract() { let val = parseFloat(currentInput); if (!isNaN(val) && isFinite(val)) memoryValue -= val; }
+  function memoryClear() { memoryValue = 0; }
+  function toggleSign() { if (justCalculated) resetAfterEqualsIfNeeded(); let num = parseFloat(currentInput); if (!isNaN(num) && isFinite(num)) { currentInput = (-num).toString(); updateDisplay(); } }
+  
+  // ========== DEFINIÇÃO DOS BOTÕES ==========
+  const basicButtonsConfig = [
+    { label: 'C', type: 'control', action: 'clear' },
+    { label: '⌫', type: 'control', action: 'backspace' },
+    { label: '%', type: 'control', action: 'percent' },
+    { label: '÷', type: 'operator', action: 'op', value: '/' },
+    { label: '7', type: 'digit', action: 'digit', value: '7' },
+    { label: '8', type: 'digit', action: 'digit', value: '8' },
+    { label: '9', type: 'digit', action: 'digit', value: '9' },
+    { label: '×', type: 'operator', action: 'op', value: '*' },
+    { label: '4', type: 'digit', action: 'digit', value: '4' },
+    { label: '5', type: 'digit', action: 'digit', value: '5' },
+    { label: '6', type: 'digit', action: 'digit', value: '6' },
+    { label: '−', type: 'operator', action: 'op', value: '-' },
+    { label: '1', type: 'digit', action: 'digit', value: '1' },
+    { label: '2', type: 'digit', action: 'digit', value: '2' },
+    { label: '3', type: 'digit', action: 'digit', value: '3' },
+    { label: '+', type: 'operator', action: 'op', value: '+' },
+    { label: '0', type: 'digit', action: 'digit', value: '0' },
+    { label: '.', type: 'digit', action: 'digit', value: '.' },
+    { label: '=', type: 'equal', action: 'equal', isDoubleWidth: true }
+  ];
+  
+  const memoryButtons = [
+    { label: 'MC', action: memoryClear },
+    { label: 'MR', action: memoryRecall },
+    { label: 'M+', action: memoryAdd },
+    { label: 'M-', action: memorySubtract },
+    { label: 'MS', action: memoryStore },
+    { label: '+/-', action: toggleSign }
+  ];
+  
+  const scientificFunctions = [
+    { label: '√', action: () => applyUnaryOperation(x => Math.sqrt(x)) },
+    { label: 'x²', action: () => applyUnaryOperation(x => x * x) },
+    { label: 'x³', action: () => applyUnaryOperation(x => x * x * x) },
+    { label: '1/x', action: () => applyUnaryOperation(x => 1 / x) },
+    { label: 'π', action: () => insertConstant(Math.PI.toFixed(10)) },
+    { label: 'e', action: () => insertConstant(Math.E.toFixed(10)) },
+    { label: 'xʸ', action: () => handleOperator('^') },
+    { label: '(', action: () => insertConstant('(') },
+    { label: ')', action: () => insertConstant(')') },
+    { label: 'sin', action: () => applyUnaryOperation(x => Math.sin(x)) }
+  ];
+  
+  function createButton(btnDef, clickHandler) {
+    const button = document.createElement('button');
+    button.className = 'btn';
+    if (btnDef.type === 'control') button.classList.add('control');
+    if (btnDef.type === 'operator') button.classList.add('operator');
+    if (btnDef.isDoubleWidth) {
+      button.classList.add('operator', 'btn-equal-double');
+      button.style.gridColumn = 'span 2';
+      button.style.width = '100%';
+      button.style.aspectRatio = 'auto';
+      button.style.padding = '14px 0';
+    }
+    button.textContent = btnDef.label;
+    button.addEventListener('click', (e) => { e.preventDefault(); clickHandler(btnDef); });
+    return button;
+  }
+  
+  function handleBasicAction(btnDef) {
+    switch (btnDef.action) {
+      case 'clear': handleClear(); break;
+      case 'backspace': handleBackspace(); break;
+      case 'percent': handlePercent(); break;
+      case 'op': handleOperator(btnDef.value); break;
+      case 'digit': handleDigit(btnDef.value); break;
+      case 'equal': handleEquals(); break;
+    }
+  }
+  
+  function buildSimpleMode() {
+    const wrapper = document.getElementById('keyboardWrapper');
+    wrapper.innerHTML = '';
+    wrapper.className = 'keyboard-wrapper simple-mode';
+    for (let cfg of basicButtonsConfig) {
+      const btn = createButton(cfg, handleBasicAction);
+      wrapper.appendChild(btn);
+    }
+  }
+  
+  function buildAdvancedMode() {
+    const wrapper = document.getElementById('keyboardWrapper');
+    wrapper.innerHTML = '';
+    wrapper.className = 'keyboard-wrapper advanced-mode';
+    
+    const memoryRow = document.createElement('div');
+    memoryRow.className = 'memory-row-6';
+    memoryButtons.forEach(btn => {
+      const button = document.createElement('button');
+      button.className = 'btn';
+      button.textContent = btn.label;
+      button.addEventListener('click', (e) => { e.preventDefault(); btn.action(); });
+      memoryRow.appendChild(button);
+    });
+    wrapper.appendChild(memoryRow);
+    
+    const mainRow = document.createElement('div');
+    mainRow.className = 'main-keyboard-6x5';
+    
+    const sciPanel = document.createElement('div');
+    sciPanel.className = 'scientific-panel-2col';
+    scientificFunctions.forEach(fn => {
+      const button = document.createElement('button');
+      button.className = 'btn';
+      button.textContent = fn.label;
+      button.addEventListener('click', (e) => { e.preventDefault(); fn.action(); });
+      sciPanel.appendChild(button);
+    });
+    mainRow.appendChild(sciPanel);
+    
+    const basicPanel = document.createElement('div');
+    basicPanel.className = 'basic-panel-4col';
+    basicButtonsConfig.forEach(cfg => {
+      const btn = createButton(cfg, handleBasicAction);
+      basicPanel.appendChild(btn);
+    });
+    mainRow.appendChild(basicPanel);
+    wrapper.appendChild(mainRow);
+  }
+  
+  // ========== ALTERNÂNCIA DE MODO ==========
+  let advancedModeActive = false;
+  const toggleBtn = document.getElementById('advancedToggleBtn');
+  function toggleMode() {
+    advancedModeActive = !advancedModeActive;
+    if (advancedModeActive) buildAdvancedMode();
+    else buildSimpleMode();
+  }
+  toggleBtn.addEventListener('click', toggleMode);
+  
+  // ========== SIDEBAR E EDIÇÃO ==========
+  const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+  const historySidebar = document.getElementById('historySidebar');
+  const historyBtn = document.getElementById('historyButton');
+  const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+  const popoverMenu = document.getElementById('popoverMenu');
+  const popoverCloseOnly = document.getElementById('popoverCloseOnly');
+  const popoverClearHistory = document.getElementById('popoverClearHistory');
+  let popoverVisible = false;
+  function openSidebar() { sidebarBackdrop.classList.add('active'); historySidebar.classList.add('active'); updateSidebarContent(); document.body.style.overflow = 'hidden'; if (popoverVisible) togglePopover(false); }
+  function closeSidebar() { sidebarBackdrop.classList.remove('active'); historySidebar.classList.remove('active'); document.body.style.overflow = ''; if (popoverVisible) togglePopover(false); }
+  function togglePopover(show) { if (show) { popoverMenu.classList.add('active'); popoverVisible = true; } else { popoverMenu.classList.remove('active'); popoverVisible = false; } }
+  closeSidebarBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePopover(!popoverVisible); });
+  popoverCloseOnly.addEventListener('click', () => { closeSidebar(); togglePopover(false); });
+  popoverClearHistory.addEventListener('click', () => { calculationHistory = []; updateSidebarContent(); updateLastCalculationOnDisplay(); closeSidebar(); togglePopover(false); });
+  document.addEventListener('click', (e) => { if (popoverVisible && !popoverMenu.contains(e.target) && e.target !== closeSidebarBtn) togglePopover(false); });
+  sidebarBackdrop.addEventListener('click', () => { closeSidebar(); togglePopover(false); });
+  historyBtn.addEventListener('click', openSidebar);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (historySidebar.classList.contains('active')) { closeSidebar(); togglePopover(false); } else if (popoverVisible) togglePopover(false); } });
+  
+  const expressionEl = document.getElementById('expressionDisplay');
+  function enableDirectEditing() {
+    expressionEl.addEventListener('click', (e) => { e.stopPropagation(); if (isEditing) return; isEditing = true; let currentText = expressionEl.innerText.trim(); if (justCalculated && currentText.includes('=')) { let exprOnly = currentText.split('=')[0].trim(); expressionEl.innerText = exprOnly; } expressionEl.contentEditable = 'true'; expressionEl.classList.add('editing'); expressionEl.focus(); const range = document.createRange(); const selection = window.getSelection(); range.selectNodeContents(expressionEl); selection?.removeAllRanges(); selection?.addRange(range); });
+    expressionEl.addEventListener('blur', () => { if (!isEditing) return; isEditing = false; expressionEl.contentEditable = 'false'; expressionEl.classList.remove('editing'); let editedText = expressionEl.innerText.trim(); if (editedText === '') editedText = '0'; let newRaw = formatExpressionForCalc(editedText); try { let jsExpr = newRaw.replace(/\s/g, ''); if (/^[\d\*\/\+\-\.\(\)\^]+$/.test(jsExpr)) { const evalResult = Function('"use strict";return (' + jsExpr + ')')(); if (!isNaN(evalResult) && isFinite(evalResult)) { justCalculated = false; fullExpressionWithResult = ''; currentInput = evalResult.toString(); previousInput = null; currentOperator = null; waitingForOperand = false; updateDisplay(); } else { expressionEl.innerText = expressionDisplayValue; } } else { expressionEl.innerText = expressionDisplayValue; } } catch(e) { expressionEl.innerText = expressionDisplayValue; } computeLiveResult(); });
+    expressionEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); expressionEl.blur(); } });
+  }
+  
+  // ========== INICIALIZAÇÃO ==========
+  buildSimpleMode();
+  enableDirectEditing();
+  currentInput = '0';
+  updateDisplay();
+  updateSidebarContent();
+  updateLastCalculationOnDisplay();
+</script>
+</body>
+</html>
